@@ -1,0 +1,1 @@
+Exception: Client has not agreed to the required terms and conditions. To access this resource, you first need to accept the terms of 'Licence to use Copernicus Products' at https://cds.climate.copernicus.eu/

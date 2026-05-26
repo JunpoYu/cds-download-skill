@@ -1,0 +1,18 @@
+{
+  "collection_id": "reanalysis-era5-pressure-levels",
+  "output_dir": "data/era5-pressure-levels",
+  "extension": "grib",
+  "target_pattern": "{collection_id}_{year}{month}_{variable}_{pressure_level}.{extension}",
+  "chunk_by": ["year", "month"],
+  "request": {
+    "product_type": ["reanalysis"],
+    "variable": ["temperature"],
+    "year": ["2024"],
+    "month": ["01", "02"],
+    "day": ["01", "02", "03"],
+    "time": ["00:00", "12:00"],
+    "pressure_level": ["1000"],
+    "data_format": "grib",
+    "download_format": "unarchived"
+  }
+}

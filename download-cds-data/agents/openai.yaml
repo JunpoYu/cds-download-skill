@@ -1,0 +1,4 @@
+interface:
+  display_name: "CDS Data Downloader"
+  short_description: "Reliable Copernicus CDS download scripts"
+  default_prompt: "Use $download-cds-data to design a robust ERA5 download workflow and generate a resumable Python script."
