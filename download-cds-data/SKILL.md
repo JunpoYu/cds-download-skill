@@ -22,8 +22,7 @@ keys and values.
 ## Required Workflow
 
 1. Identify the task mode: `request design`, `new downloader`, or `diagnose/fix`.
-2. Collect the minimum missing fields: dataset/collection id, variables, dates, times, levels,
-   area, format, output layout, and whether the dataset Terms of Use have been accepted.
+2. Collect the minimum missing fields using the Missing Information Policy below.
 3. Choose the client:
    - Explain `cdsapi` vs `ecmwf-datastores-client` when the choice affects the result.
    - Default to `cdsapi` unless the user chooses otherwise.
@@ -37,6 +36,28 @@ keys and values.
 6. Add a preflight step: package/version checks, credential file or environment checks, output
    directory writability, disk-space warning, and optional authentication check.
 7. Add failure guidance in the output. Never leave the user with only a Python traceback.
+
+## Missing Information Policy
+
+If the user request is underspecified, do not generate a final executable downloader yet. Ask
+focused follow-up questions until the required fields are known:
+
+- dataset or collection id
+- variable names exactly as CDS expects them
+- date range and temporal resolution
+- time of day selection
+- level selection when applicable
+- spatial area or explicit global scope
+- output format and target directory
+- whether the dataset Terms of Use have been accepted
+
+When useful, propose conservative defaults, but label them as assumptions and ask the user to
+confirm. For ERA5/ERA5-Land, default suggestions may include monthly chunks, GRIB for large jobs,
+and global area only if the user explicitly confirms global data. Do not silently assume these
+values.
+
+If the user wants to proceed despite missing fields, generate a parameterized template with clear
+placeholders instead of a ready-to-run script.
 
 ## Chinese-User Mode
 
