@@ -35,7 +35,9 @@ keys and values.
    files, write to temporary files first, log every request, and summarize failures.
 6. Add a preflight step: package/version checks, credential file or environment checks, output
    directory writability, disk-space warning, and optional authentication check.
-7. Add failure guidance in the output. Never leave the user with only a Python traceback.
+7. If starting a live download, monitor the first download attempt using the Live Download
+   Monitoring Policy below.
+8. Add failure guidance in the output. Never leave the user with only a Python traceback.
 
 ## Missing Information Policy
 
@@ -80,6 +82,25 @@ download parameters in Chinese, but do not translate official request keys such 
 - Keep live-download tests opt-in. Normal validation must not consume API quota or require
   credentials.
 
+## Live Download Monitoring Policy
+
+When the agent starts a real CDS download command for the user, do not launch it and immediately
+stop. Monitor the process until one of these happens:
+
+- the first visible download progress output/progress bar appears
+- the first target file begins growing in size and the transfer rate can be estimated
+- the process fails
+- 5 minutes pass without a visible progress signal
+
+If no download progress appears within 5 minutes, tell the user that the request may still be
+queued server-side or waiting for CDS processing, and summarize the current log/status. Do not keep
+polling indefinitely.
+
+If a transfer rate can be estimated and it stays below 100 KB/s for the first observed download
+window, warn the user that the connection is slow. Suggest continuing if the file is small, reducing
+chunk size, checking the network/proxy, or retrying later. Do not abort automatically unless the
+user asked for a speed cutoff.
+
 ## Bundled Resources
 
 Open only the reference needed for the current task:
@@ -113,6 +134,8 @@ For a new downloader, return:
 - generated script or instructions to reuse a bundled template
 - run command
 - resume/retry behavior
+- live-download monitoring expectations: watch until first progress or at most 5 minutes; warn if
+  observed speed is below 100 KB/s
 - likely failure modes and first actions
 
 For diagnosis, lead with the likely cause, then give the exact fix path and any script changes.
