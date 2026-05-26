@@ -57,6 +57,15 @@ if remote.results_ready:
 Use `scripts/datastores_download_template.py` for manifest-driven jobs. It persists request ids in
 a JSON state file and can resume downloads without resubmitting completed jobs.
 
+For batch workflows, treat request-id reuse as mandatory. Before calling `submit()`, check the
+state file for the same deterministic chunk id and request hash. If a saved request id exists for
+the same request, reuse `get_remote()`, `get_results()`, or `download_results()` instead of
+submitting again. If the request payload changed, do not reuse the old id silently; use a new chunk
+id or clear the stale state entry.
+
+Default logs should be concise: keep request ids, status, retries, failures, and final summaries;
+make non-critical warnings and debug output opt-in.
+
 ## Useful Methods
 
 - `check_authentication()`: verify credentials.

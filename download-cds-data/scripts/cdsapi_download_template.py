@@ -7,6 +7,7 @@ import argparse
 import json
 import logging
 import time
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +35,13 @@ def configure_logging(log_path: Path | None) -> None:
         format="%(asctime)s %(levelname)s %(message)s",
         handlers=handlers,
     )
+
+
+def configure_warnings(show_warnings: bool) -> None:
+    if show_warnings:
+        warnings.simplefilter("default")
+    else:
+        warnings.filterwarnings("ignore", category=UserWarning)
 
 
 def log_event(event: str, row: dict[str, Any], **extra: Any) -> None:
@@ -91,9 +99,11 @@ def main() -> int:
     parser.add_argument("--sleep", type=float, default=30.0, help="Base sleep seconds between retries.")
     parser.add_argument("--quiet", action="store_true", help="Pass quiet=True to cdsapi.Client.")
     parser.add_argument("--debug", action="store_true", help="Pass debug=True to cdsapi.Client.")
+    parser.add_argument("--show-warnings", action="store_true", help="Show non-critical Python warnings.")
     args = parser.parse_args()
 
     configure_logging(args.log)
+    configure_warnings(args.show_warnings)
     rows = load_manifest(args.manifest)
     if not rows:
         raise SystemExit("Manifest has no rows.")

@@ -4,9 +4,11 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import logging
 import time
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +47,23 @@ def configure_logging(log_path: Path | None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", handlers=handlers)
 
 
+def configure_warnings(show_warnings: bool) -> None:
+    if show_warnings:
+        warnings.simplefilter("default")
+    else:
+        warnings.filterwarnings("ignore", category=UserWarning)
+
+
+def request_hash(row: dict[str, Any]) -> str:
+    payload = {
+        "collection_id": row["collection_id"],
+        "request": row["request"],
+        "target": row["target"],
+    }
+    encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def log_event(event: str, row: dict[str, Any], **extra: Any) -> None:
     payload = {
         "event": event,
@@ -62,8 +81,17 @@ def is_complete(path: Path) -> bool:
 
 def submit_if_needed(client: Any, row: dict[str, Any], state: dict[str, Any], state_path: Path, download_only: bool) -> str | None:
     entry = state.setdefault(row["id"], {"target": row["target"], "collection_id": row["collection_id"]})
+    current_hash = request_hash(row)
+    saved_hash = entry.get("request_hash")
+    if saved_hash and saved_hash != current_hash:
+        raise RuntimeError(
+            f"Saved request id for row {row['id']} belongs to a different request/target. "
+            "Use a new row id or remove the stale state entry before resubmitting."
+        )
     request_id = entry.get("request_id")
     if request_id:
+        entry["request_hash"] = current_hash
+        save_state(state_path, state)
         return str(request_id)
     if download_only:
         log_event("missing_request_id", row)
@@ -74,6 +102,7 @@ def submit_if_needed(client: Any, row: dict[str, Any], state: dict[str, Any], st
     entry.update(
         {
             "request_id": request_id,
+            "request_hash": current_hash,
             "status": getattr(remote, "status", "submitted"),
             "target": row["target"],
             "collection_id": row["collection_id"],
@@ -136,9 +165,11 @@ def main() -> int:
     parser.add_argument("--download-only", action="store_true", help="Do not submit rows without saved request ids.")
     parser.add_argument("--submit-only", action="store_true", help="Submit missing jobs and save request ids, but do not download.")
     parser.add_argument("--check-auth", action="store_true")
+    parser.add_argument("--show-warnings", action="store_true", help="Show non-critical Python warnings.")
     args = parser.parse_args()
 
     configure_logging(args.log)
+    configure_warnings(args.show_warnings)
     rows = load_manifest(args.manifest)
     if not rows:
         raise SystemExit("Manifest has no rows.")

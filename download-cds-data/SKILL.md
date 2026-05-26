@@ -33,11 +33,13 @@ keys and values.
    limit errors.
 5. Generate scripts that are idempotent: deterministic target names, skip non-empty completed
    files, write to temporary files first, log every request, and summarize failures.
-6. Add a preflight step: package/version checks, credential file or environment checks, output
+6. If using `ecmwf-datastores-client`, preserve and reuse request ids using the Request Reuse
+   Policy below.
+7. Add a preflight step: package/version checks, credential file or environment checks, output
    directory writability, disk-space warning, and optional authentication check.
-7. If starting a live download, monitor the first download attempt using the Live Download
+8. If starting a live download, monitor the first download attempt using the Live Download
    Monitoring Policy below.
-8. Add failure guidance in the output. Never leave the user with only a Python traceback.
+9. Add failure guidance in the output. Never leave the user with only a Python traceback.
 
 ## Missing Information Policy
 
@@ -60,6 +62,29 @@ values.
 
 If the user wants to proceed despite missing fields, generate a parameterized template with clear
 placeholders instead of a ready-to-run script.
+
+## Request Reuse Policy
+
+For workflows that use `ecmwf-datastores-client`, do not blindly resubmit a request after network
+errors, interrupted downloads, or agent restarts. Persist a state file that maps each manifest row
+or deterministic chunk id to:
+
+- collection id
+- request payload hash or exact request payload
+- target path
+- request id
+- last known status
+- last error, if any
+
+Before calling `submit()`, check whether a saved request id exists for the same chunk. If it exists,
+reuse `get_remote(request_id)`, `get_results(request_id)`, or `download_results(request_id, target)`
+instead of submitting again. Only submit a new request when there is no saved request id, the saved
+request id is known to be invalid/expired, or the user explicitly asks to resubmit.
+
+For `cdsapi`, do not promise request-id recovery unless the script actually captures a service
+request id. Use completed-file skipping, `.part` files, deterministic manifest rows, and retry
+logging as the fallback. If avoiding duplicate queued CDS requests is important, recommend the
+`ecmwf-datastores-client` async workflow.
 
 ## Chinese-User Mode
 
@@ -101,6 +126,20 @@ window, warn the user that the connection is slow. Suggest continuing if the fil
 chunk size, checking the network/proxy, or retrying later. Do not abort automatically unless the
 user asked for a speed cutoff.
 
+## Log Noise Policy
+
+Default generated scripts should keep logs useful during long downloads:
+
+- show progress, target path, chunk id, request id when available, retries, failures, and final
+  summary
+- suppress or de-duplicate warnings that do not affect the download result
+- keep actionable warnings visible: authentication, Terms of Use, request size, invalid request
+  keys, no data, disk space, file overwrite, failed retries, and slow speed
+- make debug/noisy output opt-in with flags such as `--verbose`, `--debug`, or `--show-warnings`
+
+Do not suppress errors or warnings that explain why a request cannot be downloaded. Do not hide the
+first progress signal, because live-download monitoring depends on it.
+
 ## Bundled Resources
 
 Open only the reference needed for the current task:
@@ -134,8 +173,11 @@ For a new downloader, return:
 - generated script or instructions to reuse a bundled template
 - run command
 - resume/retry behavior
+- request-id reuse behavior for `ecmwf-datastores-client`, or a clear note that `cdsapi` cannot
+  safely resume by request id in the generated workflow
 - live-download monitoring expectations: watch until first progress or at most 5 minutes; warn if
   observed speed is below 100 KB/s
+- log-noise behavior: concise logs by default, debug/warnings opt-in, critical warnings preserved
 - likely failure modes and first actions
 
 For diagnosis, lead with the likely cause, then give the exact fix path and any script changes.

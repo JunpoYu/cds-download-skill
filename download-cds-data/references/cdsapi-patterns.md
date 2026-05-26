@@ -55,10 +55,16 @@ Required behavior:
 - write to `target.part`
 - rename only after success
 - log request payload and target
+- keep logs concise by default; expose noisy client warnings/debug output only through explicit flags
 - retry transient connection/server errors
 - summarize failures at the end
 
 Use `scripts/cdsapi_download_template.py` unless the user needs a custom integration.
+
+`cdsapi` workflows should not promise reliable request-id recovery unless the script explicitly
+captures a service request id. Use deterministic manifest rows and completed-file skipping as the
+fallback. If avoiding duplicate submitted requests is critical, recommend the
+`ecmwf-datastores-client` async workflow.
 
 ## Timeout and Debug
 
