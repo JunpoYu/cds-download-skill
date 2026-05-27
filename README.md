@@ -1,5 +1,7 @@
 # CDS Download Skill
 
+[中文说明](README.zh-CN.md)
+
 A Codex skill for designing, generating, auditing, and troubleshooting robust Python workflows for
 downloading data from the Copernicus Climate Data Store (CDS).
 
